@@ -1,0 +1,27 @@
+# The Tailscale relay as DigitalOcean Functions, deployed as the `relay`
+# component of the App Platform app in .do/app.yaml (which routes /api here).
+# App Platform serves /api/v2/<name>/<rest> from function <name> in package v2,
+# so the two functions cover the two roots the app calls: tailnet and device.
+#
+# web: raw hands the function the request as-is (path, query, body, headers).
+# web-custom-options stops Functions adding `access-control-allow-origin: *`,
+# so, like the Go server and the Worker, the relay sends no CORS headers.
+packages:
+  - name: v2
+    functions:
+      - name: tailnet
+        runtime: nodejs:18
+        web: raw
+        annotations:
+          web-custom-options: true
+        limits:
+          memory: 256
+          timeout: 30000
+      - name: device
+        runtime: nodejs:18
+        web: raw
+        annotations:
+          web-custom-options: true
+        limits:
+          memory: 256
+          timeout: 30000
