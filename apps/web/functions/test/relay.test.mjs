@@ -87,6 +87,9 @@ test("refuses paths and methods off the allowlist with 403", async () => {
     ["tailnet", "GET", "/-/keys/%2e%2e"],
     ["tailnet", "GET", "/-/keys/%2E%2E/..%2facl"],
     ["device", "GET", "/n1/routes/../../../tailnet/-/acl"],
+    ["tailnet", "DELETE", "/-/keys/..%2F..%2F..%2Fdevice%2F1"],
+    ["device", "GET", "/..%2f..%2ftailnet%2f-%2facl/routes"],
+    ["tailnet", "GET", "/-/keys/a%5Cb"],
     ["tailnet", "GET", ""],
   ]) {
     const f = fakeFetch();
