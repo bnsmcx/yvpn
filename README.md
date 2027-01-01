@@ -206,6 +206,7 @@ yvpn/
 │   ├── node/              # yvpn-node: the agent on add-on nodes
 │   └── web/               # Single-page web app
 │       ├── index.html     # The entire application
+│       ├── functions/     # Tailscale relay as DigitalOcean Functions (the live site)
 │       ├── proxy/         # Serves the page + Tailscale relay (Worker + Go)
 │       └── test/          # Playwright end-to-end and real-stack tests
 ├── testdata/parity/       # Golden files both front ends are held to

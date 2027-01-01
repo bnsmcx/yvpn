@@ -9,9 +9,11 @@
 | `apps/cli/pkg/tailscale/` | Tailscale API: auth keys, devices, routes; `path.go` for `yvpn path` |
 | `apps/node/` | `yvpn-node` (stdlib): `bootstrap`/`serve`, installs Docker + Jellyfin, uploads, conversion, Funnel sharing. See its README |
 | `apps/web/index.html` | The whole web app: `const VERSION`, add-on catalog, secrets and cloud-init in JS, dashboard, map, speed test |
-| `apps/web/proxy/main.go` | Go server: serves the page, relays the Tailscale allowlist (App Platform, local :8777) |
+| `apps/web/functions/` | The Tailscale relay as DigitalOcean Functions (`project.yml`, `lib/relay.js`, `packages/v2/{tailnet,device}`), `test/relay.test.mjs` |
+| `apps/web/proxy/main.go` | Go server: serves the page, relays the Tailscale allowlist (local :8777, or the container in `apps/web/Dockerfile`) |
 | `apps/web/proxy/worker.js` | The same as a Cloudflare Worker (`apps/web/wrangler.toml`) |
-| `apps/web/Dockerfile`, `.do/app.yaml` | App Platform build and spec; `main` deploys on push |
+| `.do/app.yaml`, `apps/web/site.Dockerfile` | App Platform spec (free tier: static site + Functions, `/api` to the relay); `main` deploys on push |
+| `apps/web/Dockerfile` | Container image of the Go server, for self-hosting |
 | `apps/web/test/` | `e2e.mjs` (mocked APIs), `realstack.mjs` (real agent, Jellyfin, ffmpeg) |
 | `apps/web/design/` | Design boards for the console look |
 | `testdata/parity/` | Golden add-on catalog, secrets and cloud-init both front ends must produce |

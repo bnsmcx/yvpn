@@ -63,11 +63,11 @@ If a test file you did NOT modify is failing, create an issue and continue. Do n
 
 ## Project Overview
 **Project:** yVPN. Tailscale exit nodes (and add-on nodes, today a Jellyfin watch party) on DigitalOcean droplets, managed from a terminal or a browser.
-**Architecture:** monorepo, three Go modules and one page. `apps/cli` (`yvpn`: TUI, scriptable CLI, SSH server), `apps/node` (`yvpn-node`, the agent on add-on nodes), `apps/web` (`index.html` is the whole SPA; `proxy/main.go` serves it with a Tailscale relay on DigitalOcean App Platform via `.do/app.yaml` + `apps/web/Dockerfile`, or `proxy/worker.js` as a Cloudflare Worker).
+**Architecture:** monorepo, three Go modules and one page. `apps/cli` (`yvpn`: TUI, scriptable CLI, SSH server), `apps/node` (`yvpn-node`, the agent on add-on nodes), `apps/web` (`index.html` is the whole SPA; on DigitalOcean App Platform's free tier it is a static site with the Tailscale relay as Functions in `apps/web/functions`, via `.do/app.yaml` + `apps/web/site.Dockerfile`; `proxy/worker.js` runs it as a Cloudflare Worker and `proxy/main.go` locally).
 **Tech Stack:** Go (Bubble Tea, Lip Gloss, Wish, godo in the CLI; stdlib only in the node agent and proxy), vanilla JS/HTML/CSS with no build, Playwright e2e, Docker, GitHub Actions.
 
 ## How to Build / Test / Run
-**Validation command:** `make check` — hard gate for all workflow commands. It checks the versions agree, runs `go vet` + `go test` in all three modules, then `apps/web/test/e2e.mjs` (node, or nix-shell's).
+**Validation command:** `make check` — hard gate for all workflow commands. It checks the versions agree, runs `go vet` + `go test` in all three modules and the Functions relay's `node --test`, then `apps/web/test/e2e.mjs` (node, or nix-shell's).
 For all build/test/run commands, see `agent_docs/build-and-test.md`. Layout: `agent_docs/project-structure.md`.
 
 ## Development
@@ -80,7 +80,7 @@ For all build/test/run commands, see `agent_docs/build-and-test.md`. Layout: `ag
 ## Architecture Rules
 
 - **Two front ends, one node.** The add-on catalog, secrets and cloud-init exist in Go (`apps/cli/pkg/addons`) and in JS (`apps/web/index.html`). Change both and the golden files in `testdata/parity` together; Go tests and e2e hold both to them.
-- **The relay stays tiny.** `proxy/main.go` and `proxy/worker.js` allow the same four Tailscale endpoints, hold no secrets, send no CORS headers, and never see the DigitalOcean token. Change both or neither.
+- **The relay stays tiny.** `functions/lib/relay.js`, `proxy/main.go` and `proxy/worker.js` allow the same four Tailscale endpoints, hold no secrets, send no CORS headers, and never see the DigitalOcean token. Change all three or none (`functions/test/relay.test.mjs` checks the Functions copy against the Worker's list).
 - **Secrets are derived, never stored:** HMACs of the droplet name keyed by the DigitalOcean token.
 - **Nodes fetch the agent from the release matching the front end's version.** Any change to cloud-init or `apps/node` needs a version bump.
 - **CLI and web keep parity** (`apps/web/README.md`, "Parity with the CLI"); a feature in one gets its counterpart or a stated reason.
@@ -89,7 +89,7 @@ For all build/test/run commands, see `agent_docs/build-and-test.md`. Layout: `ag
 
 - One version: `const VERSION` in `apps/web/index.html`, matched by `var VERSION` in `apps/cli/cmd/tui/main.go` and the `>vX.Y.Z<` console stamps (`make version` checks).
 - Bumping it is the release: on push to `main`, `.github/workflows/release.yml` builds the CLI and node agent and creates the `vX.Y.Z` tag and release. Never tag by hand.
-- Work lands on `release/vX.Y.Z` branches; the bump to that version is part of the release branch. `main` deploys the web app (App Platform, `deploy_on_push`).
+- Work lands on `release/vX.Y.Z` branches; the bump to that version is part of the release branch. `main` deploys the web app (App Platform static site + Functions, `deploy_on_push`).
 
 ## Issues and commits
 
