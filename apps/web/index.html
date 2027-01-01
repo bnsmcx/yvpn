@@ -1271,9 +1271,10 @@ code { font-family: var(--mono); color: var(--text); }
    `access-control-allow-origin: *` and permits the Authorization header).
 
    Tailscale's API sends no CORS headers at all, so every browser blocks it.
-   Those calls go to /api/ on the page's own origin, where the server that
-   hosts this page (apps/web/proxy/) relays them. The DigitalOcean token
-   never touches the proxy.
+   Those calls go to /api/ on the page's own origin, where whatever hosts
+   this page relays them: DigitalOcean Functions (apps/web/functions/), the
+   Worker or the Go server (apps/web/proxy/). The DigitalOcean token never
+   touches the relay.
    ======================================================================= */
 
 // Single source of truth for the version stamped on the console. The release
@@ -1343,8 +1344,8 @@ async function req(url, opts = {}) {
   } catch (e) {
     if (e.name === "AbortError") throw e;
     throw new ApiError(
-      "Network request failed. Tailscale calls need this page to be served by the yVPN " +
-      "server or Worker (apps/web/proxy/), not opened as a file.", 0);
+      "Network request failed. Tailscale calls need this page to be served with the yVPN " +
+      "relay (apps/web/functions/ or apps/web/proxy/), not opened as a file.", 0);
   }
   const text = await res.text();
   let body = null;

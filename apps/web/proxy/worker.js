@@ -25,7 +25,10 @@ const ALLOWED = [
   { re: /^\/api\/v2\/device\/[^/]+\/routes$/,         methods: ["GET", "POST"] },
 ];
 
+// An encoded slash or backslash is refused outright: no id yVPN sends has one,
+// and it would be a path separator to any server that decodes before routing.
 const permitted = (pathname, method) =>
+  !/%2f|%5c/i.test(pathname) &&
   ALLOWED.some((r) => r.re.test(pathname) && r.methods.includes(method));
 
 const json = (obj, status) =>

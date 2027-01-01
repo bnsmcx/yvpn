@@ -28,7 +28,9 @@ Under nix-shell Playwright cannot see the host's libraries, so `make e2e` sets `
 | `cd apps/cli && go run ./cmd/tui tui` | The TUI (`list`, `datacenters`, `create <dc>`, `delete <id>`, `access <id>`, `path`, `ssh`; `--json`) |
 | `cd apps/web/proxy && go run .` | The web app and relay on http://localhost:8777 |
 | `cd apps/web && npx wrangler deploy` | Deploy the Cloudflare Worker |
+| `doctl apps propose --spec .do/app.yaml` | Validate the App Platform spec; `app_is_starter: true` means it's free |
 | `doctl apps update <id> --spec .do/app.yaml` | App Platform spec; it deploys `main` on push |
+| `make relay` | The Functions relay's tests (`node --test`, no dependencies) |
 | `YVPN_JELLYFIN_URL=http://127.0.0.1:8097 go test -run Live -v` | `apps/node` live Jellyfin test (skipped otherwise) |
 
 Real runs need `DIGITAL_OCEAN_TOKEN` and `TAILSCALE_API`, and cost money: delete what you create.
