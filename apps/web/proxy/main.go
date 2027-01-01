@@ -27,7 +27,8 @@ import (
 	"time"
 )
 
-const upstream = "https://api.tailscale.com"
+// upstream is Tailscale's API; a variable only so the tests can stand in for it.
+var upstream = "https://api.tailscale.com"
 
 // Only the endpoints the app actually uses. Keeps this from becoming an open relay.
 var allowed = []struct {
@@ -40,7 +41,13 @@ var allowed = []struct {
 	{regexp.MustCompile(`^/api/v2/device/[^/]+/routes$`), []string{"GET", "POST"}},
 }
 
+// permitted takes the path as escaped on the wire. An encoded slash or backslash
+// is refused outright, as in functions/lib/relay.js and worker.js: no id yVPN
+// sends has one, and it would be a separator to a server that decodes first.
 func permitted(path, method string) bool {
+	if lower := strings.ToLower(path); strings.Contains(lower, "%2f") || strings.Contains(lower, "%5c") {
+		return false
+	}
 	for _, a := range allowed {
 		if !a.re.MatchString(path) {
 			continue
@@ -62,9 +69,13 @@ func writeJSONError(w http.ResponseWriter, status int, msg string) {
 
 func proxyHandler(client *http.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !permitted(r.URL.Path, r.Method) {
+		// Check, and forward, the path exactly as escaped on the wire. Rebuilding
+		// it from the decoded r.URL.Path would let an encoded ? or # pass the
+		// check as part of a segment, then end the path when parsed again.
+		path := r.URL.EscapedPath()
+		if !permitted(path, r.Method) {
 			writeJSONError(w, http.StatusForbidden,
-				r.Method+" "+r.URL.Path+" is not on the allowlist")
+				r.Method+" "+path+" is not on the allowlist")
 			return
 		}
 		auth := r.Header.Get("Authorization")
@@ -73,12 +84,12 @@ func proxyHandler(client *http.Client) http.HandlerFunc {
 			return
 		}
 
-		target, err := url.Parse(upstream + r.URL.Path)
+		target, err := url.Parse(upstream)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-		target.RawQuery = r.URL.RawQuery
+		target.Path, target.RawPath, target.RawQuery = r.URL.Path, path, r.URL.RawQuery
 
 		// Forward the token and the body. Nothing else crosses over.
 		req, err := http.NewRequestWithContext(r.Context(), r.Method, target.String(), r.Body)
@@ -107,7 +118,7 @@ func proxyHandler(client *http.Client) http.HandlerFunc {
 		w.WriteHeader(res.StatusCode)
 		io.Copy(w, res.Body)
 
-		log.Printf("%s %s -> %d", r.Method, r.URL.Path, res.StatusCode)
+		log.Printf("%s %s -> %d", r.Method, path, res.StatusCode)
 	}
 }
 
