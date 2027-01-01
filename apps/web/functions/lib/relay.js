@@ -36,13 +36,20 @@ const json = (obj, statusCode) => ({
   body: JSON.stringify(obj),
 });
 
+// Tailscale gets a relay-side answer before the function's 30 s limit kills it.
+const UPSTREAM_TIMEOUT_MS = 25000;
+
 async function relay(name, args, fetchImpl = fetch) {
   const http = args.http || {};
   const method = (http.method || "GET").toUpperCase();
-  const pathname = "/api/v2/" + name + (http.path || "");
+  const query = http.queryString ? "?" + http.queryString : "";
 
-  if (!permitted(pathname, method)) {
-    return json({ message: `yvpn-proxy: ${method} ${pathname} is not on the allowlist` }, 403);
+  // Check the URL Tailscale will actually be sent, after parsing: the raw path
+  // can hide a different one behind `\` or `%2e%2e`, which the URL parser turns
+  // into `/` and `..`. (The Worker gets this from new URL(request.url).)
+  const target = new URL(UPSTREAM + "/api/v2/" + name + (http.path || "") + query);
+  if (target.origin !== UPSTREAM || !permitted(target.pathname, method)) {
+    return json({ message: `yvpn-proxy: ${method} ${target.pathname} is not on the allowlist` }, 403);
   }
 
   const headers = http.headers || {};
@@ -54,11 +61,10 @@ async function relay(name, args, fetchImpl = fetch) {
     body = http.isBase64Encoded ? Buffer.from(http.body, "base64").toString("utf8") : http.body;
   }
 
-  const query = http.queryString ? "?" + http.queryString : "";
-  let res;
+  let res, text;
   try {
     // Forward the bearer token and body, and nothing else.
-    res = await fetchImpl(UPSTREAM + pathname + query, {
+    res = await fetchImpl(target.href, {
       method,
       headers: {
         "Authorization": auth,
@@ -66,12 +72,15 @@ async function relay(name, args, fetchImpl = fetch) {
         "Accept": "application/json",
       },
       body,
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
+    text = await res.text();
   } catch (e) {
+    console.log(`${method} ${target.pathname} -> 502 ${e.message}`);
     return json({ message: "yvpn-proxy: upstream unreachable: " + e.message }, 502);
   }
+  console.log(`${method} ${target.pathname} -> ${res.status}`);
 
-  const text = await res.text();
   const out = { statusCode: res.status, headers: { "Content-Type": res.headers.get("content-type") || "application/json" } };
   if (text) out.body = text;
   return out;

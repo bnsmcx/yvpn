@@ -82,6 +82,11 @@ test("refuses paths and methods off the allowlist with 403", async () => {
     ["tailnet", "DELETE", "/-/devices"],
     ["device", "DELETE", "/n1"],
     ["tailnet", "GET", "/-/keys/../acl"],
+    ["tailnet", "GET", "/-/keys/..\\acl"],
+    ["tailnet", "DELETE", "/-/keys/..\\..\\..\\device\\12345"],
+    ["tailnet", "GET", "/-/keys/%2e%2e"],
+    ["tailnet", "GET", "/-/keys/%2E%2E/..%2facl"],
+    ["device", "GET", "/n1/routes/../../../tailnet/-/acl"],
     ["tailnet", "GET", ""],
   ]) {
     const f = fakeFetch();
@@ -98,6 +103,28 @@ test("refuses a call with no Authorization header with 401", async () => {
   assert.equal(r.statusCode, 401);
   assert.equal(JSON.parse(r.body).message, "yvpn-proxy: missing Authorization header");
   assert.equal(f.calls.length, 0);
+});
+
+test("checks the path Tailscale will actually be sent", async () => {
+  // Whatever goes upstream must itself be on the allowlist, after URL parsing.
+  const f = fakeFetch();
+  await call("tailnet", { method: "GET", path: "/-/keys/k%201" }, f);
+  assert.equal(f.calls.length, 1);
+  assert.equal(new URL(f.calls[0].url).pathname, "/api/v2/tailnet/-/keys/k%201");
+});
+
+test("answers 502 when the body can't be read", async () => {
+  const res = new Response("x", { status: 200 });
+  res.text = async () => { throw new Error("socket hang up"); };
+  const r = await call("tailnet", { method: "GET", path: "/-/devices" }, fakeFetch(res));
+  assert.equal(r.statusCode, 502);
+  assert.equal(JSON.parse(r.body).message, "yvpn-proxy: upstream unreachable: socket hang up");
+});
+
+test("gives up on Tailscale before the function's own time limit", async () => {
+  const f = fakeFetch();
+  await call("tailnet", { method: "GET", path: "/-/devices" }, f);
+  assert.ok(f.calls[0].opts.signal instanceof AbortSignal);
 });
 
 test("answers 502 when Tailscale can't be reached", async () => {
