@@ -88,7 +88,7 @@ func TestNeverForwardsAPathOffTheAllowlist(t *testing.T) {
 		do(t, relay.URL, "DELETE", p, "", true)
 		// Anything that gets through must reach upstream exactly as sent.
 		for _, g := range *got {
-			if !permitted(g.path, g.method) || g.rawPath != p {
+			if !permitted(g.rawPath, g.method) || g.rawPath != p {
 				t.Errorf("%s reached upstream as %s %s (raw %s)", p, g.method, g.path, g.rawPath)
 			}
 		}
@@ -115,8 +115,9 @@ func TestRefusesOffTheAllowlist(t *testing.T) {
 	}
 }
 
-func TestPermittedRefusesEncodedSlashes(t *testing.T) {
-	for _, p := range []string{"/api/v2/tailnet/-/keys/a%2Fb", "/api/v2/tailnet/-/keys/a%5cb"} {
+func TestPermittedRefusesEncodedSlashesAndDotSegments(t *testing.T) {
+	for _, p := range []string{"/api/v2/tailnet/-/keys/a%2Fb", "/api/v2/tailnet/-/keys/a%5cb",
+		"/api/v2/device/%2e%2e/routes", "/api/v2/device/../routes", "/api/v2/device/%2E/routes", "/api/v2/tailnet/./keys"} {
 		if permitted(p, "GET") {
 			t.Errorf("permitted(%q)", p)
 		}

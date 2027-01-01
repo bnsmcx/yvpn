@@ -42,11 +42,19 @@ var allowed = []struct {
 }
 
 // permitted takes the path as escaped on the wire. An encoded slash or backslash
-// is refused outright, as in functions/lib/relay.js and worker.js: no id yVPN
+// or a dot segment is refused outright, as in functions/lib/relay.js and worker.js: no id yVPN
 // sends has one, and it would be a separator to a server that decodes first.
 func permitted(path, method string) bool {
-	if lower := strings.ToLower(path); strings.Contains(lower, "%2f") || strings.Contains(lower, "%5c") {
+	lower := strings.ToLower(path)
+	if strings.Contains(lower, "%2f") || strings.Contains(lower, "%5c") {
 		return false
+	}
+	// Dot segments too. ServeMux redirects them away before this runs, but the
+	// handler shouldn't depend on being mounted behind one.
+	for _, seg := range strings.Split(strings.ReplaceAll(lower, "%2e", "."), "/") {
+		if seg == "." || seg == ".." {
+			return false
+		}
 	}
 	for _, a := range allowed {
 		if !a.re.MatchString(path) {
