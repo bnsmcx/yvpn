@@ -18,4 +18,4 @@
 | `apps/web/design/` | Design boards for the console look |
 | `testdata/parity/` | Golden add-on catalog, secrets and cloud-init both front ends must produce |
 | `.github/workflows/release.yml` | Release on a new version pushed to `main` |
-| `Makefile` | `check`, `test`, `version`, `e2e`, `realstack`, `build`, `fmt` |
+| `Makefile` | `check`, `test`, `version`, `relay`, `e2e`, `realstack`, `build`, `fmt` |

@@ -4,7 +4,7 @@ Run from the repo root. There is no root `go.mod`: each Go module is built and t
 
 | Command | Purpose |
 |---------|---------|
-| `make check` | **Validation**: `make version`, `make test`, `make e2e`. Hard gate. |
+| `make check` | **Validation**: `make version`, `make test`, `make relay`, `make e2e`. Hard gate. |
 | `make test` | `go vet ./...` + `go test ./...` in `apps/cli`, `apps/node`, `apps/web/proxy` |
 | `make version` | The release workflow's check: `index.html` `VERSION`, `cmd/tui/main.go` and the `>vX.Y.Z<` stamps agree |
 | `make e2e` | `node apps/web/test/e2e.mjs`: the real page in Chromium, both APIs mocked. Screenshots go to `$SHOTS` (`/tmp/yvpn-e2e-shots`). Without node on PATH it runs under `nix-shell -p nodejs_22` |
