@@ -42,7 +42,7 @@ var allowed = []struct {
 }
 
 // permitted takes the path as escaped on the wire. An encoded slash or backslash
-// or a dot segment is refused outright, as in functions/lib/relay.js and worker.js: no id yVPN
+// is refused outright, as in functions/lib/relay.js and worker.js: no id yVPN
 // sends has one, and it would be a separator to a server that decodes first.
 func permitted(path, method string) bool {
 	lower := strings.ToLower(path)
