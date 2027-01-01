@@ -74,6 +74,24 @@ The relay is deliberately tiny:
 - it sends **no CORS headers**, so other sites can't drive it from a browser;
 - your **DigitalOcean token never reaches it**.
 
+### DigitalOcean App Platform (free tier)
+
+This is how yvpn.gordi.us runs. `.do/app.yaml` builds `index.html` alone into a
+static site (`site.Dockerfile`) and deploys the relay as two DigitalOcean
+Functions (`functions/`), with `/api` routed to them on the same origin. An app
+made of static sites and functions is on App Platform's free tier, and the relay
+runs well within Functions' free monthly allowance.
+
+```bash
+doctl apps propose --spec .do/app.yaml   # validates it; app_is_starter: true means free
+doctl apps create --spec .do/app.yaml
+```
+
+App Platform calls `/api/v2/tailnet/…` and `/api/v2/device/…` as functions
+`tailnet` and `device` in package `v2`; both wrap the same `functions/lib/relay.js`.
+`web-custom-options` in `functions/project.yml` stops Functions adding its
+default `access-control-allow-origin: *`.
+
 ### Cloudflare Workers
 
 ```bash
@@ -84,13 +102,15 @@ npx wrangler deploy
 `wrangler.toml` bundles `index.html` into `proxy/worker.js`, so one Worker serves
 the page at `/` and the relay at `/api/`. Open the Worker's URL and sign in.
 
-### Locally (one binary, no cloud account)
+### Locally, or in a container (one binary, no cloud account)
 
 ```bash
 cd apps/web/proxy
 go run .
 # open http://localhost:8777
 ```
+
+`apps/web/Dockerfile` builds the same server into a container image.
 
 Opening `index.html` directly as a file still loads the page, but Tailscale
 calls will fail — it needs to be served by one of the above.

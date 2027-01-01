@@ -6,3 +6,17 @@ node_modules/
 package-lock.json
 package.json
 apps/web/test/*.png
+
+# local builds (make build)
+/apps/cli/yvpn
+/apps/node/yvpn-node
+/apps/web/proxy/yvpn-web
+
+# Claude Code: personal settings and agent working state
+/.claude/settings.local.json
+/.claude/state/
+/.claude/reviews/
+/.claude/builder/
+/.claude/autopilot/
+/.claude/worktrees/
+/.claude/project-state.md

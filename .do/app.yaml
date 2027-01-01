@@ -1,23 +1,40 @@
-# DigitalOcean App Platform spec for the yVPN web app.
+# DigitalOcean App Platform spec for the yVPN web app, on the free tier:
+# index.html as a static site, and the Tailscale relay (apps/web/functions) as
+# a Functions component on the same origin at /api.
+#   doctl apps propose --spec .do/app.yaml      # checks it, and that it's free
 #   doctl apps create --spec .do/app.yaml
 #   doctl apps update <app-id> --spec .do/app.yaml
 name: yvpn-web
 region: nyc
-features:
-  - buildpack-stack=ubuntu-22
-services:
+static_sites:
   - name: web
-    dockerfile_path: apps/web/Dockerfile
+    dockerfile_path: apps/web/site.Dockerfile
     source_dir: /
+    output_dir: /site
+    index_document: index.html
     github:
       repo: bnsmcx/yvpn
       branch: main
       deploy_on_push: true
-    instance_size_slug: apps-s-1vcpu-0.5gb
-    instance_count: 1
-    http_port: 8080
-    health_check:
-      http_path: /
+functions:
+  - name: relay
+    source_dir: apps/web/functions
+    github:
+      repo: bnsmcx/yvpn
+      branch: main
+      deploy_on_push: true
+ingress:
+  rules:
+    - component:
+        name: relay
+      match:
+        path:
+          prefix: /api
+    - component:
+        name: web
+      match:
+        path:
+          prefix: /
 domains:
   - domain: yvpn.gordi.us
     type: PRIMARY

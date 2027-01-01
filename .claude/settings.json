@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v jq >/dev/null || { echo 'PreToolUse block: jq is needed to check file paths for secrets.' >&2; exit 2; }; p=$(jq -r '.tool_input.file_path // \"\"'); b=$(basename \"$p\"); case \"$b\" in *.pem|*.key|id_rsa*|id_ed25519*|.dev.vars) echo \"PreToolUse block: '$p' holds keys or secrets; they never go in the repo (CLAUDE.md).\" >&2; exit 2;; esac; if [ \"$b\" = \".env\" ] || { [ \"${b#.env.}\" != \"$b\" ] && [ \"$b\" != \".env.example\" ]; }; then echo \"PreToolUse block: '$p' looks like an env/secret file. No credentials or .env files may be edited or committed (CLAUDE.md).\" >&2; exit 2; fi; exit 0"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "p=$(jq -r '.tool_input.file_path // \"\"'); case \"$p\" in *.go) gofmt -w \"$p\" 2>&1 >&2 || true;; esac; exit 0"
+          }
+        ]
+      }
+    ]
+  }
+}
